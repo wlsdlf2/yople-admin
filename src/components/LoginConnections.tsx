@@ -8,7 +8,7 @@ const providerLabels: Record<string, string> = { email: '이메일', kakao: '카
 
 function linkErrorMessage(code: string): string {
   if (code.includes('identity_already_exists') || code.includes('already linked')) {
-    return '이 카카오 계정은 이미 다른 계정에 연결되어 있습니다. 관리자에게 문의하세요.'
+    return '이 카카오 계정은 이미 다른 계정에 연결되어 있습니다. 로그아웃 후 카카오로 로그인해 가입 신청 화면에서 "기존 회원이에요"를 누른 뒤 다시 연결해 주세요. 가입 신청 화면이 나오지 않으면 관리자에게 문의하세요.'
   }
   if (code.includes('manual_linking_disabled')) {
     return '계정 연결 기능이 꺼져 있습니다. 관리자에게 문의하세요.'
