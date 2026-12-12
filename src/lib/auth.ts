@@ -61,6 +61,29 @@ export async function createPendingProfile(user: User, name: string): Promise<st
   return null
 }
 
+/**
+ * 카카오로 처음 로그인해 만들어진 계정을 되돌린다 (가입 신청 화면의 "기존 회원이에요").
+ * - 카카오만 붙은 계정: 계정 자체를 삭제 (delete_own_unregistered_account RPC)
+ * - 다른 로그인 수단(이메일 등)도 있는 미가입 계정: 카카오 연결만 해제
+ * 이후 기존 계정에서 같은 카카오를 연결할 수 있게 된다. 실패 시 오류 메시지를 돌려준다.
+ */
+export async function discardKakaoSignup(): Promise<string | null> {
+  const { data, error: idError } = await supabase.auth.getUserIdentities()
+  if (idError || !data) return '계정 정보를 확인하지 못했습니다.'
+
+  const kakao = data.identities.find((i) => i.provider === 'kakao')
+  if (kakao && data.identities.length > 1) {
+    const { error } = await supabase.auth.unlinkIdentity(kakao)
+    if (error) return `카카오 연결 해제에 실패했습니다. (${error.message})`
+  } else {
+    const { error } = await supabase.rpc('delete_own_unregistered_account')
+    if (error) return `처리에 실패했습니다. (${error.message})`
+  }
+  // 계정이 삭제되면 서버 로그아웃 요청이 실패할 수 있으므로 브라우저 세션만 정리
+  await supabase.auth.signOut({ scope: 'local' })
+  return null
+}
+
 /** 카카오로 로그인(또는 연결)한 사용자인지 */
 export function hasKakaoIdentity(user: User): boolean {
   const providers = (user.app_metadata?.providers ?? [user.app_metadata?.provider]) as string[]

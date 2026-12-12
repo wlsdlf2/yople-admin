@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { fetchUserProfile, signInWithKakao } from '../lib/auth'
 import { KakaoButton } from '../components/KakaoButton'
 
+interface LoginLocationState {
+  /** 카카오 신규 가입을 취소하고 온 기존 회원: 로그인 후 카카오 연결 안내 */
+  kakaoLinkHint?: boolean
+}
+
 export default function Login() {
   const navigate = useNavigate()
+  const kakaoLinkHint = !!(useLocation().state as LoginLocationState | null)?.kakaoLinkHint
   const [email, setEmail] = useState(() => localStorage.getItem('savedEmail') ?? '')
   const [password, setPassword] = useState('')
   const [rememberEmail, setRememberEmail] = useState(() => !!localStorage.getItem('savedEmail'))
@@ -66,6 +72,11 @@ export default function Login() {
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-sm">
         <h1 className="text-2xl font-bold text-slate-800 text-center mb-6">대시보드 로그인</h1>
+        {kakaoLinkHint && (
+          <p className="mb-4 text-sm text-slate-700 bg-blue-50 border border-blue-200 rounded-lg py-2 px-3">
+            기존 이메일로 로그인한 뒤 <b>설정 → 로그인 연동</b>에서 카카오를 연결해 주세요.
+          </p>
+        )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">

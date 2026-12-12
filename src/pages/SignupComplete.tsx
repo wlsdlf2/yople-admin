@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import { createPendingProfile, fetchUserProfile, hasKakaoIdentity, kakaoNickname } from '../lib/auth'
+import { createPendingProfile, discardKakaoSignup, fetchUserProfile, hasKakaoIdentity, kakaoNickname } from '../lib/auth'
 
 type Step = 'loading' | 'form' | 'done'
 
@@ -40,9 +40,16 @@ export default function SignupComplete() {
     init()
   }, [navigate])
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut()
-    navigate('/login', { replace: true })
+  const handleExistingMember = async () => {
+    setError(null)
+    setSaving(true)
+    const err = await discardKakaoSignup()
+    setSaving(false)
+    if (err) {
+      setError(err)
+      return
+    }
+    navigate('/login', { replace: true, state: { kakaoLinkHint: true } })
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -92,15 +99,15 @@ export default function SignupComplete() {
         <div className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-2">
           <p className="font-medium">이미 이메일로 가입하셨나요?</p>
           <p>
-            새로 가입하지 말고, 기존 이메일로 로그인한 뒤 <b>설정 → 로그인 연동</b>에서 카카오를 연결해 주세요.
-            새로 가입하면 별도의 계정이 만들어집니다.
+            기존 이메일과 비밀번호로 로그인한 뒤 <b>설정 → 로그인 연동</b>에서 카카오를 연결해 주세요.
           </p>
           <button
             type="button"
-            onClick={handleSignOut}
-            className="cursor-pointer text-amber-900 underline underline-offset-2"
+            onClick={handleExistingMember}
+            disabled={saving}
+            className="cursor-pointer text-amber-900 underline underline-offset-2 disabled:opacity-50"
           >
-            로그아웃하고 이메일로 로그인하기
+            기존 회원이에요 (이메일로 로그인하기)
           </button>
         </div>
 
