@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, Outlet } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { hasKakaoIdentity } from '../lib/auth'
-import logo from '../assets/yople_logo.jpg'
+import logo from '../assets/yople_logo.png'
 import { Navbar } from '../components/Navbar'
 
 export default function DashboardLayout() {
@@ -143,9 +143,7 @@ export default function DashboardLayout() {
                 </svg>
               </button>
             )}
-            <div className="h-8 w-8 rounded-full border-2 border-slate-200 flex-shrink-0 overflow-hidden bg-slate-50 flex items-center justify-center p-0.5">
-              <img src={logo} alt="젊은백성" className="h-full w-full object-contain" />
-            </div>
+            <img src={logo} alt="젊은백성" className="h-8 w-8 flex-shrink-0 object-contain" />
             <h1 className="text-lg font-semibold text-slate-800">젊은백성 출결관리</h1>
           </div>
           <button

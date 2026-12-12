@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import logo from '../assets/yople_logo.jpg'
+import logo from '../assets/yople_logo.png'
 
 export default function Home() {
   return (
@@ -7,9 +7,7 @@ export default function Home() {
       <div className="w-full max-w-md">
         {/* 로고 */}
         <div className="flex justify-center mb-6">
-          <div className="h-20 w-20 rounded-full border-4 border-white shadow-md overflow-hidden bg-slate-50 flex items-center justify-center">
-            <img src={logo} alt="젊은백성" className="h-full w-full object-contain" />
-          </div>
+          <img src={logo} alt="젊은백성" className="h-20 w-20 object-contain" />
         </div>
 
         {/* 타이틀 */}
