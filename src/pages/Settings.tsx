@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { LoginConnections } from '../components/LoginConnections'
 
 async function sha256(message: string): Promise<string> {
   const msgBuffer = new TextEncoder().encode(message)
@@ -190,9 +191,11 @@ export default function Settings() {
   if (loading) return <p className="text-slate-500">불러오는 중…</p>
 
   if (notAllowed) {
+    // staff 등은 관리 설정 없이 로그인 연동만 사용
     return (
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
-        <p className="text-slate-600">접근 권한이 없습니다.</p>
+      <div className="space-y-6">
+        <h2 className="text-xl font-semibold text-slate-800">설정</h2>
+        <LoginConnections />
       </div>
     )
   }
@@ -204,6 +207,8 @@ export default function Settings() {
   return (
     <div className="space-y-6">
       <h2 className="text-xl font-semibold text-slate-800">설정</h2>
+
+      <LoginConnections />
 
       {/* 잠금 화면 설정 */}
       <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">

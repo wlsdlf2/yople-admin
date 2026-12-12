@@ -30,7 +30,8 @@ type NavbarProps = {
 
 export function Navbar({ userRole, collapsed, onToggle, onHoverChange: _onHoverChange, isMobile = false, onClose }: NavbarProps) {
   const canManageApprovals = userRole === 'admin' || userRole === 'owner'
-  const canAccessSettings = userRole === 'admin' || userRole === 'owner' || userRole === 'manager'
+  // 로그인 연동(카카오 연결)은 모든 역할이 사용하므로 설정 메뉴는 전원에게 노출
+  const canAccessSettings = !!userRole
   const canAccessPastoral = userRole === 'owner' || userRole === 'admin' || userRole === 'manager'
   const isExpanded = isMobile ? !collapsed : !collapsed
 
