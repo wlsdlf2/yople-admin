@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { createPendingProfile } from '../lib/auth'
 
 type Step = 'email' | 'sent' | 'profile' | 'done' | 'already_registered'
 
@@ -92,16 +93,9 @@ export default function Signup() {
         return
       }
 
-      const { error: insertError } = await supabase.from('users').insert({
-        id: session.user.id,
-        email: session.user.email,
-        name: name.trim() || null,
-        role: 'staff',
-        approved: false,
-      })
-
-      if (insertError && insertError.code !== '23505') {
-        setError(insertError.message)
+      const insertError = await createPendingProfile(session.user, name)
+      if (insertError) {
+        setError(insertError)
         return
       }
 
