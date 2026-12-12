@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Outlet } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { hasKakaoIdentity } from '../lib/auth'
 import logo from '../assets/yople_logo.jpg'
 import { Navbar } from '../components/Navbar'
 
@@ -29,6 +30,17 @@ export default function DashboardLayout() {
         .select('id, role, approved')
         .eq('id', session.user.id)
         .maybeSingle()
+      if (!userError && !userRow) {
+        if (hasKakaoIdentity(session.user)) {
+          // 카카오로 처음 로그인해 아직 가입 신청을 하지 않은 사용자
+          navigate('/signup/complete', { replace: true })
+        } else {
+          // 가입을 마치지 않은 이메일 계정은 로그인 상태로 두지 않음
+          await supabase.auth.signOut()
+          navigate('/login', { replace: true })
+        }
+        return
+      }
       if (userError || !userRow) {
         setNotAllowed(true)
         setLoading(false)

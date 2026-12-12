@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { fetchUserProfile, signInWithKakao } from '../lib/auth'
+import { KakaoButton } from '../components/KakaoButton'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -15,9 +17,16 @@ export default function Login() {
     setError(null)
     setLoading(true)
     try {
-      const { error: err } = await supabase.auth.signInWithPassword({ email, password })
+      const { data, error: err } = await supabase.auth.signInWithPassword({ email, password })
       if (err) {
         setError(err.message === 'Invalid login credentials' ? '이메일 또는 비밀번호를 확인해 주세요.' : err.message)
+        return
+      }
+      // 메일 인증만 하고 가입을 마치지 않은 계정(users 행 없음)은 가입된 계정으로 보지 않음
+      const profile = await fetchUserProfile(data.user.id)
+      if (!profile) {
+        await supabase.auth.signOut()
+        setError('이메일 또는 비밀번호를 확인해 주세요.')
         return
       }
       if (rememberEmail) {
@@ -31,6 +40,26 @@ export default function Login() {
     } finally {
       setLoading(false)
     }
+  }
+
+  // 카카오 화면에서 뒤로 가기로 돌아오면 bfcache가 '처리 중' 상태를 그대로 복원하므로 초기화
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setLoading(false)
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [])
+
+  const handleKakao = async () => {
+    setError(null)
+    setLoading(true)
+    const { error: err } = await signInWithKakao()
+    if (err) {
+      setError('카카오 로그인을 시작하지 못했습니다.')
+      setLoading(false)
+    }
+    // 성공 시 카카오 로그인 페이지로 이동
   }
 
   return (
@@ -91,6 +120,12 @@ export default function Login() {
             {loading ? '로그인 중…' : '로그인'}
           </button>
         </form>
+        <div className="my-5 flex items-center gap-3 text-xs text-slate-400">
+          <div className="h-px flex-1 bg-slate-200" />
+          또는
+          <div className="h-px flex-1 bg-slate-200" />
+        </div>
+        <KakaoButton onClick={handleKakao} disabled={loading} />
         <p className="mt-4 text-center text-sm text-slate-500">
           계정이 없으신가요?{' '}
           <Link to="/signup" className="cursor-pointer text-primary hover:text-primary-dark">

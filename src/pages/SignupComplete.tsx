@@ -1,0 +1,144 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import type { User } from '@supabase/supabase-js'
+import { supabase } from '../lib/supabase'
+import { createPendingProfile, fetchUserProfile, hasKakaoIdentity, kakaoNickname } from '../lib/auth'
+
+type Step = 'loading' | 'form' | 'done'
+
+/** 카카오로 처음 로그인했지만 users 행이 없는 사용자의 가입 마무리 */
+export default function SignupComplete() {
+  const navigate = useNavigate()
+  const [step, setStep] = useState<Step>('loading')
+  const [user, setUser] = useState<User | null>(null)
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    const init = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        navigate('/login', { replace: true })
+        return
+      }
+      const profile = await fetchUserProfile(session.user.id).catch(() => null)
+      if (profile) {
+        navigate('/dashboard', { replace: true })
+        return
+      }
+      if (!hasKakaoIdentity(session.user)) {
+        // 이 화면은 카카오 신규 사용자 전용. 이메일 가입은 /signup 절차를 따름
+        await supabase.auth.signOut()
+        navigate('/login', { replace: true })
+        return
+      }
+      setUser(session.user)
+      setName(kakaoNickname(session.user))
+      setStep('form')
+    }
+    init()
+  }, [navigate])
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut()
+    navigate('/login', { replace: true })
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user) return
+    setError(null)
+    setSaving(true)
+    const err = await createPendingProfile(user, name)
+    setSaving(false)
+    if (err) {
+      setError(err)
+      return
+    }
+    await supabase.auth.signOut()
+    setStep('done')
+  }
+
+  if (step === 'loading') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <p className="text-slate-500">확인 중…</p>
+      </div>
+    )
+  }
+
+  if (step === 'done') {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 flex flex-col items-center justify-center p-6">
+        <div className="w-full max-w-sm text-center space-y-4">
+          <h1 className="text-2xl font-bold text-slate-800">가입 신청 완료</h1>
+          <p className="text-slate-600 text-sm">
+            관리자 승인 후 대시보드를 이용할 수 있습니다.
+            <br />
+            승인 요청을 담당자에게 전달해 주세요.
+          </p>
+          <Link to="/login" className="block text-sm text-primary hover:text-primary-dark">
+            로그인으로 돌아가기
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 flex flex-col items-center justify-center p-6">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-2">
+          <p className="font-medium">이미 이메일로 가입하셨나요?</p>
+          <p>
+            새로 가입하지 말고, 기존 이메일로 로그인한 뒤 <b>설정 → 로그인 연동</b>에서 카카오를 연결해 주세요.
+            새로 가입하면 별도의 계정이 만들어집니다.
+          </p>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="cursor-pointer text-amber-900 underline underline-offset-2"
+          >
+            로그아웃하고 이메일로 로그인하기
+          </button>
+        </div>
+
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800 text-center mb-6">카카오로 회원가입</h1>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {user?.email && (
+              <p className="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-lg py-2 px-3">
+                {user.email}
+              </p>
+            )}
+            <div>
+              <label htmlFor="name" className="block text-sm font-medium text-slate-700 mb-1">
+                이름
+              </label>
+              <input
+                id="name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                autoComplete="name"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-800 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </div>
+            {error && (
+              <p className="text-sm text-red-600 bg-red-50 rounded-lg py-2 px-3">{error}</p>
+            )}
+            <button
+              type="submit"
+              disabled={saving}
+              className="cursor-pointer w-full py-3 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark disabled:opacity-50"
+            >
+              {saving ? '처리 중…' : '가입 신청'}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}
