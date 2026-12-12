@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { fetchUserProfile, signInWithKakao } from '../lib/auth'
+import { discardPendingKakaoSession, fetchUserProfile, signInWithKakao } from '../lib/auth'
 import { KakaoButton } from '../components/KakaoButton'
 
 interface LoginLocationState {
@@ -23,6 +23,8 @@ export default function Login() {
     setError(null)
     setLoading(true)
     try {
+      // 정리 실패는 로그인을 막지 않음 (설정의 연결 오류 안내가 대비책)
+      await discardPendingKakaoSession().catch(() => {})
       const { data, error: err } = await supabase.auth.signInWithPassword({ email, password })
       if (err) {
         setError(err.message === 'Invalid login credentials' ? '이메일 또는 비밀번호를 확인해 주세요.' : err.message)

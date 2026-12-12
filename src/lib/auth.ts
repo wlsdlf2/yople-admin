@@ -84,6 +84,19 @@ export async function discardKakaoSignup(): Promise<string | null> {
   return null
 }
 
+/**
+ * 가입 신청을 하지 않은 카카오 계정으로 로그인된 상태가 남아 있으면 정리한다.
+ * ("기존 회원이에요"를 누르지 않고 뒤로 가서 이메일로 로그인하는 경우 대비)
+ * 정리하지 않으면 그 카카오가 남은 계정에 묶여 기존 계정에서 연결할 수 없다.
+ */
+export async function discardPendingKakaoSession(): Promise<void> {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session || !hasKakaoIdentity(session.user)) return
+  const profile = await fetchUserProfile(session.user.id)
+  if (profile) return
+  await discardKakaoSignup()
+}
+
 /** 카카오로 로그인(또는 연결)한 사용자인지 */
 export function hasKakaoIdentity(user: User): boolean {
   const providers = (user.app_metadata?.providers ?? [user.app_metadata?.provider]) as string[]
