@@ -14,6 +14,9 @@ export default function SignupComplete() {
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  /** 기존 이메일 회원 여부를 묻는 팝업 (화면 진입 시 먼저 표시) */
+  const [showExistingPrompt, setShowExistingPrompt] = useState(true)
+  const [promptError, setPromptError] = useState<string | null>(null)
 
   useEffect(() => {
     const init = async () => {
@@ -41,12 +44,12 @@ export default function SignupComplete() {
   }, [navigate])
 
   const handleExistingMember = async () => {
-    setError(null)
+    setPromptError(null)
     setSaving(true)
     const err = await discardKakaoSignup()
     setSaving(false)
     if (err) {
-      setError(err)
+      setPromptError(err)
       return
     }
     navigate('/login', { replace: true, state: { kakaoLinkHint: true } })
@@ -95,22 +98,54 @@ export default function SignupComplete() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-2">
-          <p className="font-medium">이미 이메일로 가입하셨나요?</p>
-          <p>
-            기존 이메일과 비밀번호로 로그인한 뒤 <b>설정 → 로그인 연동</b>에서 카카오를 연결해 주세요.
-          </p>
-          <button
-            type="button"
-            onClick={handleExistingMember}
-            disabled={saving}
-            className="cursor-pointer text-amber-900 underline underline-offset-2 disabled:opacity-50"
+      {showExistingPrompt && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-6">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="existing-prompt-title"
+            className="bg-white rounded-xl shadow-lg max-w-sm w-full p-6 space-y-4"
           >
-            기존 회원이에요 (이메일로 로그인하기)
-          </button>
+            <h2 id="existing-prompt-title" className="text-lg font-bold text-slate-800">
+              이미 이메일로 가입하셨나요?
+            </h2>
+            {user?.email && (
+              <p className="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-lg py-2 px-3">
+                {user.email}
+              </p>
+            )}
+            <p className="text-sm text-slate-600">
+              이 카카오 계정의 이메일로 가입된 계정이 없습니다. 기존 회원이라면 이메일과 비밀번호로 로그인한 뒤{' '}
+              <b>설정 → 로그인 연동</b>에서 카카오를 연결해 주세요.
+            </p>
+            {promptError && (
+              <p className="text-sm text-red-600 bg-red-50 rounded-lg py-2 px-3">{promptError}</p>
+            )}
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={handleExistingMember}
+                disabled={saving}
+                className="cursor-pointer w-full py-3 rounded-lg bg-primary text-white font-medium hover:bg-primary-dark disabled:opacity-50"
+              >
+                {saving ? '처리 중…' : '기존 회원이에요 (이메일로 로그인)'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPromptError(null)
+                  setShowExistingPrompt(false)
+                }}
+                disabled={saving}
+                className="cursor-pointer w-full py-3 rounded-lg border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 disabled:opacity-50"
+              >
+                처음이에요, 새로 가입할게요
+              </button>
+            </div>
+          </div>
         </div>
-
+      )}
+      <div className="w-full max-w-sm space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 text-center mb-6">카카오로 회원가입</h1>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -144,6 +179,15 @@ export default function SignupComplete() {
               {saving ? '처리 중…' : '가입 신청'}
             </button>
           </form>
+          <p className="mt-4 text-center">
+            <button
+              type="button"
+              onClick={() => setShowExistingPrompt(true)}
+              className="cursor-pointer text-sm text-slate-500 underline underline-offset-2 hover:text-slate-700"
+            >
+              이미 이메일로 가입하셨나요?
+            </button>
+          </p>
         </div>
       </div>
     </div>
